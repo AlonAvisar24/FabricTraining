@@ -1,0 +1,1379 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fabric Junior Training – AI-Aware Guardrails</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#121a33;
+      --panel-2:#0f1730;
+      --text:#e8ecff;
+      --muted:#aab3d6;
+      --border:rgba(255,255,255,.10);
+      --accent:#6ea8ff;
+      --good:#40d39c;
+      --warn:#ffcc66;
+      --bad:#ff6b8a;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius:16px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+
+      /* extra theme tokens for readability */
+      --header-bg: rgba(11,16,32,.65);
+      --code-bg: rgba(11,16,32,.75);
+      --code-text: #eaf0ff;
+      --hover-bg: rgba(110,168,255,.08);
+      --active-bg: rgba(110,168,255,.12);
+      --answer-bg: rgba(64,211,156,.10);
+      --answer-border: rgba(64,211,156,.30);
+    }
+
+    :root[data-theme="light"]{
+      --bg:#f6f7fb;
+      --panel:#ffffff;
+      --panel-2:#f0f2f8;
+      --text:#0b1020;
+      --muted:#4b556f;
+      --border:rgba(0,0,0,.12);
+      --accent:#3b82f6;
+      --good:#059669;
+      --warn:#d97706;
+      --bad:#dc2626;
+
+      --header-bg: rgba(246,247,251,.75);
+      --code-bg: rgba(240,242,248,.95);
+      --code-text: #0b1020;
+      --hover-bg: rgba(59,130,246,.08);
+      --active-bg: rgba(59,130,246,.12);
+      --answer-bg: rgba(5,150,105,.10);
+      --answer-border: rgba(5,150,105,.30);
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      background:
+        radial-gradient(1000px 600px at 20% -10%, rgba(110,168,255,.25), transparent 60%),
+        radial-gradient(900px 600px at 90% 0%, rgba(64,211,156,.15), transparent 55%),
+        var(--bg);
+      color:var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:50;
+      backdrop-filter: blur(10px);
+      background: var(--header-bg);
+      border-bottom:1px solid var(--border);
+    }
+    .wrap{max-width:1100px; margin:0 auto; padding:18px 18px;}
+    .topbar{display:flex; gap:14px; align-items:center; justify-content:space-between;}
+    .brand{display:flex; gap:12px; align-items:center;}
+    .logo{
+      width:40px; height:40px; border-radius:12px;
+      background: linear-gradient(135deg, rgba(110,168,255,.9), rgba(64,211,156,.8));
+      box-shadow: var(--shadow);
+    }
+    .brand h1{font-size:16px; margin:0; letter-spacing:.2px;}
+    .brand p{margin:2px 0 0; color:var(--muted); font-size:12px;}
+    .actions{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+    .search{
+      width:min(420px, 52vw);
+      display:flex; align-items:center; gap:10px;
+      background: rgba(18,26,51,.7);
+      border:1px solid var(--border);
+      border-radius: 14px;
+      padding:10px 12px;
+    }
+    :root[data-theme="light"] .search{
+      background: rgba(255,255,255,.8);
+    }
+    .search input{
+      width:100%;
+      border:none;
+      outline:none;
+      background:transparent;
+      color:var(--text);
+      font-size:14px;
+    }
+    .pill{
+      border:1px solid var(--border);
+      background: rgba(18,26,51,.6);
+      color:var(--text);
+      padding:8px 10px;
+      border-radius: 999px;
+      font-size:12px;
+      cursor:pointer;
+      user-select:none;
+    }
+    :root[data-theme="light"] .pill{
+      background: rgba(255,255,255,.85);
+    }
+    .pill[data-active="true"]{
+      border-color: rgba(110,168,255,.65);
+      box-shadow: 0 0 0 3px rgba(110,168,255,.15);
+    }
+    :root[data-theme="light"] .pill[data-active="true"]{
+      border-color: rgba(59,130,246,.55);
+      box-shadow: 0 0 0 3px rgba(59,130,246,.12);
+    }
+
+    main{padding:22px 0 56px;} /* more bottom breathing room so nothing feels “cut off” */
+
+    .grid{
+      display:grid;
+      grid-template-columns: 280px 1fr;
+      gap:16px;
+      align-items:start;
+    }
+    nav{
+      position:sticky; top:86px;
+      border:1px solid var(--border);
+      background: rgba(18,26,51,.55);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    :root[data-theme="light"] nav{
+      background: rgba(255,255,255,.85);
+    }
+    nav .navhead{
+      padding:14px 14px 10px;
+      border-bottom:1px solid var(--border);
+      background: rgba(15,23,48,.55);
+    }
+    :root[data-theme="light"] nav .navhead{
+      background: rgba(240,242,248,.95);
+    }
+    .navhead .title{font-weight:700; font-size:13px;}
+    .navhead .hint{margin-top:6px; color:var(--muted); font-size:12px; line-height:1.35;}
+    .navlist{padding:8px;}
+    .navitem{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+      padding:10px 10px;
+      border-radius: 12px;
+      cursor:pointer;
+      border:1px solid transparent;
+      color:var(--text);
+      text-decoration:none;
+    }
+    .navitem:hover{background: var(--hover-bg); border-color: rgba(110,168,255,.18);}
+    :root[data-theme="light"] .navitem:hover{border-color: rgba(59,130,246,.18);}
+    .navitem[data-active="true"]{background: var(--active-bg); border-color: rgba(110,168,255,.35);}
+    :root[data-theme="light"] .navitem[data-active="true"]{border-color: rgba(59,130,246,.35);}
+    .badge{
+      font-size:11px;
+      padding:4px 8px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      color:var(--muted);
+      white-space:nowrap;
+    }
+
+    .content{
+      border:1px solid var(--border);
+      background: rgba(18,26,51,.55);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+
+      /* IMPORTANT: do NOT clip vertical content. Rounded corners still work with border-radius alone. */
+      overflow: visible;
+    }
+    :root[data-theme="light"] .content{
+      background: rgba(255,255,255,.85);
+    }
+    .contenthead{
+      padding:18px 18px 14px;
+      border-bottom:1px solid var(--border);
+      background: rgba(15,23,48,.55);
+      border-top-left-radius: var(--radius);
+      border-top-right-radius: var(--radius);
+    }
+    :root[data-theme="light"] .contenthead{
+      background: rgba(240,242,248,.95);
+    }
+    .contenthead h2{margin:0; font-size:18px;}
+    .contenthead .sub{
+      margin-top:6px;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.45;
+    }
+
+    .tabs{
+      display:flex; gap:10px; padding:12px 18px 0;
+    }
+    .tab{
+      padding:10px 12px;
+      border-radius: 12px;
+      border:1px solid var(--border);
+      background: rgba(18,26,51,.6);
+      font-size:13px;
+      cursor:pointer;
+      user-select:none;
+    }
+    :root[data-theme="light"] .tab{
+      background: rgba(255,255,255,.85);
+    }
+    .tab[data-active="true"]{
+      border-color: rgba(64,211,156,.55);
+      box-shadow: 0 0 0 3px rgba(64,211,156,.12);
+    }
+    :root[data-theme="light"] .tab[data-active="true"]{
+      border-color: rgba(5,150,105,.45);
+      box-shadow: 0 0 0 3px rgba(5,150,105,.10);
+    }
+
+    .section{
+      padding:18px;
+      display:none;
+    }
+    .section[data-show="true"]{display:block;}
+
+    .row{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+      margin-top:12px;
+    }
+    @media (max-width: 950px){
+      .grid{grid-template-columns: 1fr;}
+      nav{position:relative; top:auto;}
+      .row{grid-template-columns: 1fr;}
+    }
+    .card{
+      border:1px solid var(--border);
+      background: rgba(15,23,48,.35);
+      border-radius: var(--radius);
+      padding:14px;
+    }
+    :root[data-theme="light"] .card{
+      background: rgba(240,242,248,.65);
+    }
+    .card h3{margin:0; font-size:14px;}
+    .card p{margin:8px 0 0; color:var(--muted); font-size:13px; line-height:1.45;}
+    .klist{margin:10px 0 0; padding-left:18px; color:var(--text);}
+    .klist li{margin:8px 0; color:var(--text); font-size:13px; line-height:1.45;}
+    .muted{color:var(--muted)}
+    .callout{
+      margin-top:12px;
+      border-radius: var(--radius);
+      border:1px solid var(--border);
+      padding:12px 14px;
+      background: rgba(18,26,51,.55);
+    }
+    :root[data-theme="light"] .callout{
+      background: rgba(255,255,255,.85);
+    }
+    .callout .label{
+      font-size:12px;
+      letter-spacing:.2px;
+      font-weight:700;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      margin-bottom:8px;
+    }
+    .dot{width:9px; height:9px; border-radius:999px; display:inline-block;}
+    .dot.good{background:var(--good)}
+    .dot.warn{background:var(--warn)}
+    .dot.bad{background:var(--bad)}
+    pre{
+      margin:10px 0 0;
+      padding:12px;
+      border-radius: 14px;
+      border:1px solid var(--border);
+      background: var(--code-bg);
+      overflow:auto;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--code-text);
+      white-space: pre; /* keep code readable */
+    }
+    code{font-family: var(--mono);}
+
+    .footer{
+      padding:14px 18px 18px;
+      border-top:1px solid var(--border);
+      background: rgba(15,23,48,.55);
+      color:var(--muted);
+      font-size:12px;
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      border-bottom-left-radius: var(--radius);
+      border-bottom-right-radius: var(--radius);
+    }
+    :root[data-theme="light"] .footer{
+      background: rgba(240,242,248,.95);
+    }
+    .smalllink{color:var(--accent); text-decoration:none;}
+    .smalllink:hover{text-decoration:underline;}
+
+    /* =========================
+       ANSWERS: HOVER / FOCUS REVEAL
+    ========================== */
+    .answer-hover{
+      margin-top:8px;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px dashed var(--answer-border);
+      background: var(--answer-bg);
+      color: var(--text);
+      font-size:13px;
+
+      opacity:0;
+      max-height:0;
+      overflow:hidden;
+      transition: opacity .18s ease, max-height .22s ease;
+    }
+    li:hover > .answer-hover,
+    li:focus-within > .answer-hover{
+      opacity:1;
+      max-height:240px;
+    }
+
+    /* =========================
+       PUZZLES (no pass/fail, only hover hints)
+    ========================== */
+    .puzzle-options{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-top:10px;
+    }
+    .puzzle-options .pill{
+      margin:0;
+      background: rgba(18,26,51,.55);
+    }
+    :root[data-theme="light"] .puzzle-options .pill{
+      background: rgba(255,255,255,.85);
+    }
+    .puzzle-options .pill[data-correct="true"]:hover{
+      border-color: var(--good);
+      box-shadow: 0 0 0 3px rgba(64,211,156,.12);
+    }
+    .puzzle-options .pill[data-correct="false"]:hover{
+      border-color: var(--bad);
+      box-shadow: 0 0 0 3px rgba(255,107,138,.12);
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Fabric Junior Training – AI-Aware</h1>
+          <p>Practical guardrails for SQL devs learning PySpark in Microsoft Fabric</p>
+        </div>
+      </div>
+      <div class="actions">
+        <div class="search" title="Search topics (client-side)">
+          <span class="muted" aria-hidden="true">⌕</span>
+          <input id="searchInput" type="text" placeholder="Search: join, distinct, write, lakehouse..." />
+        </div>
+        <div class="pill" id="modeStudy" data-active="true">Study</div>
+        <div class="pill" id="modeQuiz" data-active="false">Practice</div>
+        <div class="pill" id="modePuzzles" data-active="false">Puzzles</div>
+        <div class="pill" id="themeToggle" title="Toggle light/dark">🌙 Dark</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="grid">
+      <!-- LEFT NAV -->
+      <nav>
+        <div class="navhead">
+          <div class="title">Sections</div>
+          <div class="hint">
+            Keep the structure consistent:
+            <span class="muted">Goal → SQL mental model → PySpark → AI pitfalls → QA checks</span>
+          </div>
+        </div>
+        <div class="navlist" id="navList">
+          <a class="navitem" href="#pyspark-read" data-topic="pyspark read load table dataframe" data-active="true">
+            <span>PySpark 1: Read table</span>
+            <span class="badge">Track</span>
+          </a>
+          <a class="navitem" href="#pyspark-distinct" data-topic="pyspark select distinct columns" data-active="false">
+            <span>PySpark 2: Select + distinct</span>
+            <span class="badge">Track</span>
+          </a>
+          <a class="navitem" href="#pyspark-join" data-topic="pyspark join alias ambiguous schema columns" data-active="false">
+            <span>PySpark 3: Joins safely</span>
+            <span class="badge">Track</span>
+          </a>
+          <a class="navitem" href="#pyspark-write" data-topic="pyspark write saveastable warehouse synapsesql" data-active="false">
+            <span>PySpark 4: Write tables</span>
+            <span class="badge">Track</span>
+          </a>
+          <a class="navitem" href="#fabric-lakehouse" data-topic="lakehouse bronze silver gold delta tables" data-active="false">
+            <span>Lakehouse</span>
+            <span class="badge">Key points</span>
+          </a>
+          <a class="navitem" href="#fabric-warehouse" data-topic="warehouse schema strict qa" data-active="false">
+            <span>Warehouse</span>
+            <span class="badge">Key points</span>
+          </a>
+          <a class="navitem" href="#extraction" data-topic="copy job dataflow gen2 extraction" data-active="false">
+            <span>Extraction</span>
+            <span class="badge">Key points</span>
+          </a>
+          <a class="navitem" href="#semantic-models" data-topic="semantic models rls grain dax" data-active="false">
+            <span>Semantic models</span>
+            <span class="badge">Key points</span>
+          </a>
+        </div>
+      </nav>
+
+      <!-- RIGHT CONTENT -->
+      <section class="content">
+        <div class="contenthead">
+          <h2 id="pageTitle">PySpark 1: Read table into a DataFrame</h2>
+          <div class="sub" id="pageSubtitle">
+            SQL devs: think of a DataFrame like a <code>SELECT</code> result you build step-by-step.
+          </div>
+        </div>
+
+        <div class="tabs">
+          <div class="tab" id="tabStudy" data-active="true">Study</div>
+          <div class="tab" id="tabQuiz" data-active="false">Practice</div>
+          <div class="tab" id="tabPuzzles" data-active="false">Puzzles</div>
+        </div>
+
+        <!-- STUDY -->
+        <div class="section" id="studySection" data-show="true">
+          <div class="card">
+            <h3>Why this page exists</h3>
+            <p>
+              Juniors will use AI. That’s fine. The goal is to prevent “it runs” from becoming “it’s correct”.
+              Every topic repeats the same pattern:
+              <b>Goal → SQL mental model → PySpark → AI pitfalls → QA checks</b>.
+            </p>
+          </div>
+
+          <div class="row">
+            <div class="card">
+              <h3>Goal</h3>
+              <ul class="klist">
+                <li>Load a Fabric table into PySpark so we can transform it safely.</li>
+                <li>Know what to check <span class="muted">before</span> writing any business logic.</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <h3>SQL mental model</h3>
+              <p class="muted">Equivalent idea (not the actual code you must write):</p>
+              <pre><code>SELECT *
+FROM prod_lake.dbo.TableName;</code></pre>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:12px;">
+            <h3>PySpark (Fabric-safe starter pattern)</h3>
+            <pre><code>from pyspark.sql import functions as F  # AI can write this; you must recognize it
+
+df = spark.read.table("prod_lake.dbo.TableName")
+
+# Mandatory first checks (actions):
+df.printSchema()
+df.show(5)
+df.count()</code></pre>
+          </div>
+
+          <div class="callout">
+            <div class="label"><span class="dot bad"></span> Common AI mistakes</div>
+            <ul class="klist">
+              <li>Using <code>spark.read("...")</code> instead of <code>spark.read.table("...")</code>.</li>
+              <li>Wrong lakehouse name / wrong schema path.</li>
+              <li>Skipping checks, then debugging later when it’s much harder.</li>
+            </ul>
+          </div>
+
+          <div class="callout">
+            <div class="label"><span class="dot good"></span> QA checks (always)</div>
+            <ul class="klist">
+              <li><code>printSchema()</code> – confirm column types (casts later depend on this).</li>
+              <li><code>count()</code> – learn baseline row counts before joins/filters.</li>
+              <li><code>show(5)</code> – sanity check values (especially IDs & dates).</li>
+            </ul>
+          </div>
+
+          <div class="callout">
+            <div class="label"><span class="dot warn"></span> “SQL as a base” habit</div>
+            <p>
+              Before writing PySpark, say the SQL out loud. If you can’t describe the equivalent SQL,
+              you’ll struggle to debug AI-generated PySpark.
+            </p>
+          </div>
+        </div>
+
+        <!-- PRACTICE -->
+        <div class="section" id="quizSection" data-show="false">
+          <div class="card">
+            <h3>Practice – Read table</h3>
+            <ul class="klist">
+              <li tabindex="0">
+                You run <code>spark.read.table("prod_lake.dbo.Users")</code> and later your join duplicates rows.
+                What are the first 2 checks you should run on <code>Users</code> before joining?
+                <div class="answer-hover">
+                  <strong>Answer:</strong> (1) Check uniqueness of join key (e.g., <code>groupBy(UserID).count().filter(count &gt; 1)</code>),
+                  and (2) confirm the key type matches the other table (<code>printSchema()</code> / cast).
+                </div>
+              </li>
+              <li tabindex="0">
+                AI gives you code with no imports. Which single import is the most common minimal start for DataFrame logic?
+                <div class="answer-hover">
+                  <strong>Answer:</strong> <code>from pyspark.sql import functions as F</code>
+                </div>
+              </li>
+              <li tabindex="0">
+                What does “lazy execution” mean in practice? Name 2 actions that trigger execution.
+                <div class="answer-hover">
+                  <strong>Answer:</strong> Transformations build a plan but don’t run until an action.
+                  Actions include <code>count()</code>, <code>show()</code>, <code>collect()</code>, and any <code>write</code>.
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- PUZZLES -->
+        <div class="section" id="puzzleSection" data-show="false">
+          <div class="card">
+            <h3>Puzzles</h3>
+            <p class="muted">No puzzles for this topic yet.</p>
+          </div>
+        </div>
+
+        <div class="footer" id="footer">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  const topics = {
+    "pyspark-read": {
+      title: "PySpark 1: Read table into a DataFrame",
+      subtitle: "SQL devs: a DataFrame is like a SELECT result you build step-by-step.",
+      studyHTML: null, // uses default
+      quizHTML: null,
+      puzzleHTML: `
+        <div class="card">
+          <h3>🧩 Puzzle 1 — Order the checks</h3>
+          <p class="muted">You just loaded a table. What order is best?</p>
+          <div class="puzzle-options"
+            data-correct="printSchema → show(5) → count"
+            data-choices="count → show(5) → printSchema|printSchema → count → show(5)|printSchema → show(5) → count|show(5) → printSchema → count">
+          </div>
+          <div class="answer-hover">
+            <strong>Why:</strong><br/>
+            Schema first (types drive casts), then sample values, then baseline row count.
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧩 Puzzle 2 — Spot the AI mistake</h3>
+          <p class="muted">Which is the most common wrong read pattern in Fabric notebooks?</p>
+          <div class="puzzle-options"
+            data-correct='spark.read.table("prod_lake.dbo.Users")'
+            data-choices='spark.read("prod_lake.dbo.Users")|spark.read.table("prod_lake.dbo.Users")|spark.table("prod_lake.dbo.Users")|spark.read.csv("prod_lake.dbo.Users")'>
+          </div>
+          <div class="answer-hover">
+            <strong>Why:</strong><br/>
+            In Fabric Lakehouse, tables are read via <code>spark.read.table(...)</code> (or <code>spark.table(...)</code>).
+          </div>
+        </div>
+      `,
+      footerTip: "Always run schema + show + count before you trust any downstream logic.",
+      footerNext: { label: "PySpark 2: Select + distinct", hash: "#pyspark-distinct" }
+    },
+
+    "pyspark-distinct": {
+      title: "PySpark 2: Create a new DataFrame (select + distinct)",
+      subtitle: "Translate SELECT DISTINCT into safe, readable DataFrame transformations.",
+      studyHTML: `
+        <div class="card">
+          <h3>Goal</h3>
+          <ul class="klist">
+            <li>Create a new DataFrame from an existing one with only selected columns.</li>
+            <li>Return unique rows (distinct) to build dimensions / lookup tables.</li>
+          </ul>
+        </div>
+
+        <div class="row">
+          <div class="card">
+            <h3>SQL mental model</h3>
+            <pre><code>SELECT DISTINCT
+  UserID,
+  DepartmentID
+FROM prod_lake.dbo.Users;</code></pre>
+          </div>
+          <div class="card">
+            <h3>PySpark</h3>
+            <pre><code>from pyspark.sql import functions as F
+
+users_df = spark.read.table("prod_lake.dbo.Users")
+
+df_distinct = (
+  users_df
+    .select("UserID", "DepartmentID")
+    .distinct()
+)
+
+df_distinct.show(5)
+df_distinct.count()</code></pre>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="label"><span class="dot bad"></span> Common AI mistakes</div>
+          <ul class="klist">
+            <li>Trying <code>distinct("UserID")</code> (not valid). Use <code>select(...).distinct()</code>.</li>
+            <li>Using distinct to “fix” duplicates without understanding why duplicates exist.</li>
+          </ul>
+        </div>
+
+        <div class="callout">
+          <div class="label"><span class="dot good"></span> QA checks</div>
+          <ul class="klist">
+            <li>Check uniqueness: <code>df_distinct.groupBy("UserID").count().filter("count &gt; 1")</code></li>
+            <li>Confirm types before joins: <code>printSchema()</code></li>
+          </ul>
+        </div>
+      `,
+      quizHTML: `
+        <div class="card">
+          <h3>Practice – Select + distinct</h3>
+          <ul class="klist">
+            <li tabindex="0">
+              Why is using <code>distinct()</code> after a join sometimes a red flag?
+              <div class="answer-hover">
+                <strong>Answer:</strong> It can hide a wrong join/cardinality problem (row multiplication).
+                Better: fix the join keys/cardinality instead of deduping the symptom.
+              </div>
+            </li>
+            <li tabindex="0">
+              You need unique <code>UserID</code> rows. What check proves your DataFrame is truly unique?
+              <div class="answer-hover">
+                <strong>Answer:</strong> <code>groupBy("UserID").count().filter("count &gt; 1")</code> returns 0 rows.
+              </div>
+            </li>
+            <li tabindex="0">
+              AI suggests <code>dropDuplicates(["UserID"])</code>. When is that acceptable, and what risk does it introduce?
+              <div class="answer-hover">
+                <strong>Answer:</strong> Acceptable only when business rules say “pick one row per key”
+                (and you define how). Risk: silently discarding valid records and making results non-deterministic
+                if you don’t sort/choose a rule.
+              </div>
+            </li>
+          </ul>
+        </div>
+      `,
+      puzzleHTML: `
+        <div class="card">
+          <h3>🧩 Puzzle 1 — Pick the correct translation</h3>
+          <p class="muted">SQL: <code>SELECT DISTINCT UserID FROM Users</code></p>
+          <div class="puzzle-options"
+            data-correct='users_df.select("UserID").distinct()'
+            data-choices='users_df.distinct("UserID")|users_df.select("UserID").distinct()|users_df.selectDistinct("UserID")|users_df.unique("UserID")'>
+          </div>
+          <div class="answer-hover">
+            <strong>Why:</strong><br/>
+            Distinct is a DataFrame-wide operation after selecting the needed columns.
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧩 Puzzle 2 — What’s the real fix?</h3>
+          <p class="muted">You used <code>distinct()</code> after a join to remove duplicates. Best next action?</p>
+          <div class="puzzle-options"
+            data-correct="Check dimension key uniqueness"
+            data-choices="Add more distinct()|Check dimension key uniqueness|Ignore; duplicates happen|Cache the DataFrame">
+          </div>
+          <div class="answer-hover">
+            <strong>Why:</strong><br/>
+            Fix cardinality at the source: duplicates usually mean the right-side key isn’t unique.
+          </div>
+        </div>
+      `,
+      footerTip: "Distinct is a tool, not a fix. If you’re using it after joins, ask why.",
+      footerNext: { label: "PySpark 3: Joins safely", hash: "#pyspark-join" }
+    },
+
+    "pyspark-join": {
+      title: "PySpark 3: Joins safely (avoid ambiguous columns)",
+      subtitle: "Joins are where “it runs” becomes “it’s wrong.” Use aliases + explicit selects.",
+      studyHTML: `
+        <div class="card">
+          <h3>Goal</h3>
+          <ul class="klist">
+            <li>Join two DataFrames without ambiguous columns or silent row multiplication.</li>
+            <li>Always know the driver table + expected row counts.</li>
+          </ul>
+        </div>
+
+        <div class="row">
+          <div class="card">
+            <h3>SQL mental model</h3>
+            <pre><code>SELECT t.TaskID, t.UserID, u.UserName
+FROM Tasks t
+LEFT JOIN Users u
+  ON t.UserID = u.UserID;</code></pre>
+          </div>
+
+          <div class="card">
+            <h3>PySpark safe pattern</h3>
+            <pre><code>from pyspark.sql import functions as F
+
+tasks_df = spark.read.table("prod_lake.dbo.Tasks")
+users_df = spark.read.table("prod_lake.dbo.Users")
+
+df_joined = (
+  tasks_df.alias("t")
+    .join(
+      users_df.alias("u"),
+      F.col("t.UserID") == F.col("u.UserID"),
+      "left"
+    )
+    .select(
+      F.col("t.TaskID"),
+      F.col("t.UserID"),
+      F.col("u.UserName").alias("UserName")
+    )
+)
+
+# QA:
+tasks_df.count()
+df_joined.count()
+df_joined.filter(F.col("UserName").isNull()).count()</code></pre>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="label"><span class="dot bad"></span> Common AI mistakes</div>
+          <ul class="klist">
+            <li>Joining without aliases, then referencing <code>UserID</code> later (ambiguous).</li>
+            <li>Using <code>select("*")</code> after join (brings both copies of overlapping columns).</li>
+            <li>Fixing duplicates with <code>distinct()</code> instead of understanding cardinality.</li>
+          </ul>
+        </div>
+
+        <div class="callout">
+          <div class="label"><span class="dot good"></span> Mandatory QA checks</div>
+          <ul class="klist">
+            <li>Row count before/after join (explain any increase).</li>
+            <li>Null rate on joined columns (did the join match?).</li>
+            <li>Check duplicates on the join key in the “dimension” side.</li>
+          </ul>
+        </div>
+      `,
+      quizHTML: `
+        <div class="card">
+          <h3>Practice – Joins</h3>
+          <ul class="klist">
+            <li tabindex="0">
+              You expected the row count to stay the same after a LEFT JOIN, but it doubled. What is the most likely reason?
+              <div class="answer-hover">
+                <strong>Answer:</strong> The right side has duplicate keys, turning 1:1 into 1:N and multiplying rows.
+              </div>
+            </li>
+            <li tabindex="0">
+              Why is selecting <code>*</code> after a join dangerous in PySpark?
+              <div class="answer-hover">
+                <strong>Answer:</strong> You keep both copies of overlapping columns (e.g., two <code>UserID</code>),
+                which leads to ambiguity errors later and makes it easy to accidentally use the wrong column.
+              </div>
+            </li>
+            <li tabindex="0">
+              Write (in words) what a safe rule is for overlapping column names after a join.
+              <div class="answer-hover">
+                <strong>Answer:</strong> Always alias both tables and explicitly select columns from the desired side;
+                rename overlapping columns intentionally.
+              </div>
+            </li>
+          </ul>
+        </div>
+      `,
+      puzzleHTML: `
+        <div class="card">
+          <h3>🧩 Puzzle 1 — Order the steps (safe LEFT JOIN)</h3>
+          <p class="muted">Put the steps in the correct order.</p>
+          <ol class="klist">
+            <li>A. Join Tasks to Users</li>
+            <li>B. Validate Users.UserID uniqueness</li>
+            <li>C. Select explicit columns</li>
+            <li>D. Read Tasks and Users tables</li>
+          </ol>
+          <div class="puzzle-options"
+            data-correct="D→B→A→C"
+            data-choices="A→D→B→C|D→B→A→C|D→A→C→B|B→D→A→C">
+          </div>
+          <div class="answer-hover">
+            <strong>Why:</strong><br/>
+            Validate the dimension before joining, then explicitly select to avoid ambiguity.
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧩 Puzzle 2 — Choose the correct pipeline</h3>
+          <p class="muted">Which pipeline is production-safe?</p>
+          <div class="puzzle-options"
+            data-correct="Read → Validate keys → Join → Select"
+            data-choices="Read → Join → Select → Validate|Read → Validate keys → Join → Select|Join → Read → Validate → Select|Read → Join → Validate → Select">
+          </div>
+          <div class="answer-hover">
+            <strong>Why:</strong><br/>
+            If you validate after the join, you’ve already multiplied rows and polluted results.
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧩 Puzzle 3 — Spot the hidden bug</h3>
+          <p class="muted">
+            After a LEFT JOIN, the row count doubled. AI suggests <code>distinct()</code>.
+            What’s the real issue?
+          </p>
+          <div class="puzzle-options"
+            data-correct="Duplicate keys on the right side"
+            data-choices="Missing index|Spark caching issue|Duplicate keys on the right side|Wrong join type">
+          </div>
+          <div class="answer-hover">
+            <strong>Why:</strong><br/>
+            Duplicate keys on the right side turn your join into 1→N and multiply rows.
+            <code>distinct()</code> hides the symptom.
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧩 Puzzle 4 — Ambiguous columns</h3>
+          <p class="muted">Which rule best prevents ambiguous column bugs?</p>
+          <div class="puzzle-options"
+            data-correct="Always alias + explicitly select"
+            data-choices="Rename columns later|Use select(*) carefully|Always alias + explicitly select|Drop duplicate columns after join">
+          </div>
+          <div class="answer-hover">
+            <strong>Why:</strong><br/>
+            Aliases + explicit selects make column ownership obvious and prevent “mystery columns”.
+          </div>
+        </div>
+      `,
+      footerTip: "If your join changes row count, you must explain why (driver table + cardinality).",
+      footerNext: { label: "PySpark 4: Write tables", hash: "#pyspark-write" }
+    },
+
+    "pyspark-write": {
+      title: "PySpark 4: Write results (Lakehouse / Warehouse)",
+      subtitle: "Writing is an action: schema rules, overwrite behavior, and QA after write.",
+      studyHTML: `
+        <div class="card">
+          <h3>Goal</h3>
+          <ul class="klist">
+            <li>Persist a DataFrame as a table for downstream use.</li>
+            <li>Understand what breaks (schema mismatches) and why that’s good.</li>
+          </ul>
+        </div>
+
+        <div class="row">
+          <div class="card">
+            <h3>Lakehouse write</h3>
+            <pre><code>(df_result
+  .write
+  .mode("overwrite")  # or "append"
+  .saveAsTable("silver_lake.dbo.Tasks_With_Users")
+)
+
+# QA:
+spark.read.table("silver_lake.dbo.Tasks_With_Users").count()</code></pre>
+          </div>
+          <div class="card">
+            <h3>Warehouse write (Fabric)</h3>
+            <pre><code># Requires Fabric synapsesql writer
+(df_result
+  .write
+  .mode("overwrite")
+  .synapsesql("Dev_Warehouse.dbo.Tasks_With_Users")
+)</code></pre>
+            <p class="muted">Warehouse is stricter: schema mismatch issues are common and should be fixed intentionally.</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="label"><span class="dot bad"></span> Common AI mistakes</div>
+          <ul class="klist">
+            <li>Overwriting a table with a different schema and expecting Spark to “just handle it”.</li>
+            <li>Writing without validating row counts, then discovering missing data in BI.</li>
+          </ul>
+        </div>
+
+        <div class="callout">
+          <div class="label"><span class="dot good"></span> QA checks</div>
+          <ul class="klist">
+            <li>Count before write vs after read-back.</li>
+            <li>Schema compare (especially timestamps, nullability).</li>
+          </ul>
+        </div>
+      `,
+      quizHTML: `
+        <div class="card">
+          <h3>Practice – Write</h3>
+          <ul class="klist">
+            <li tabindex="0">
+              Why can writing to Warehouse fail when writing to Lakehouse succeeds?
+              <div class="answer-hover">
+                <strong>Answer:</strong> Warehouse enforces stricter schema/type/nullability rules; Lakehouse is more permissive
+                (and may auto-handle some differences), so mismatches surface more often in Warehouse.
+              </div>
+            </li>
+            <li tabindex="0">
+              What are two QA checks you must do after a write?
+              <div class="answer-hover">
+                <strong>Answer:</strong> (1) Read-back row count matches expected, and (2) schema/type checks match expectations
+                (esp. timestamps, decimals, nullability).
+              </div>
+            </li>
+            <li tabindex="0">
+              When is <code>append</code> safer than <code>overwrite</code>?
+              <div class="answer-hover">
+                <strong>Answer:</strong> When you’re adding incremental data and want to avoid accidentally replacing the full table.
+                Still requires dedupe/keys strategy.
+              </div>
+            </li>
+          </ul>
+        </div>
+      `,
+      /* 4 puzzles here to bring total added questions to +8 overall */
+      puzzleHTML: `
+        <div class="card">
+          <h3>🧩 Puzzle 1 — Correct write target</h3>
+          <p class="muted">Which is the correct Lakehouse write call?</p>
+          <div class="puzzle-options"
+            data-correct='df.write.mode("overwrite").saveAsTable("silver_lake.dbo.MyTable")'
+            data-choices='df.write.mode("overwrite").save("silver_lake.dbo.MyTable")|df.write.mode("overwrite").saveAsTable("silver_lake.dbo.MyTable")|spark.write.table("silver_lake.dbo.MyTable")|df.saveAsTable("silver_lake.dbo.MyTable")'>
+          </div>
+          <div class="answer-hover">
+            <strong>Why:</strong><br/>
+            Lakehouse tables are saved with <code>saveAsTable</code> (not <code>save</code>).
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧩 Puzzle 2 — Order the production-safe steps</h3>
+          <p class="muted">Pick the best order.</p>
+          <div class="puzzle-options"
+            data-correct="Validate → Write → Read-back QA"
+            data-choices="Write → Validate → Read-back QA|Validate → Read-back QA → Write|Validate → Write → Read-back QA|Read-back QA → Write → Validate">
+          </div>
+          <div class="answer-hover">
+            <strong>Why:</strong><br/>
+            You validate inputs first, write once, then verify the persisted result.
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧩 Puzzle 3 — Why did Warehouse write fail?</h3>
+          <p class="muted">Most common real-world reason?</p>
+          <div class="puzzle-options"
+            data-correct="Schema / nullability mismatch"
+            data-choices="Spark caching|Too many partitions|Schema / nullability mismatch|Because overwrite is forbidden">
+          </div>
+          <div class="answer-hover">
+            <strong>Why:</strong><br/>
+            Warehouse is strict: type + nullability mismatches are frequent (timestamps are a classic).
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧩 Puzzle 4 — Best “after write” QA</h3>
+          <p class="muted">Which check is the best immediate confirmation?</p>
+          <div class="puzzle-options"
+            data-correct="Read-back row count matches expected"
+            data-choices="Cache the table|Read-back row count matches expected|Assume write succeeded|Only check one sample row">
+          </div>
+          <div class="answer-hover">
+            <strong>Why:</strong><br/>
+            Reading back and comparing row counts catches missing writes, partial writes, and wrong filters quickly.
+          </div>
+        </div>
+      `,
+      footerTip: "Writing is irreversible in practice. Always read-back and validate after write.",
+      footerNext: { label: "Lakehouse", hash: "#fabric-lakehouse" }
+    },
+
+    "fabric-lakehouse": {
+      title: "Lakehouse (key points)",
+      subtitle: "Where exploration is fast — and mistakes can survive quietly.",
+      studyHTML: `
+        <div class="card">
+          <h3>Practical rules</h3>
+          <ul class="klist">
+            <li>Use Lakehouse for Bronze/Silver/Gold layers (Delta tables), notebooks, and exploration.</li>
+            <li>Always define layer intent: Bronze = raw snapshot, Silver = cleaned, Gold = business-ready.</li>
+            <li>Don’t hide business logic in too many places (pick a home: usually PySpark Silver/Gold).</li>
+          </ul>
+        </div>
+        <div class="callout">
+          <div class="label"><span class="dot warn"></span> AI pitfall</div>
+          <p>AI often suggests “just overwrite the table” without considering schema drift or downstream users.</p>
+        </div>
+      `,
+      quizHTML: `
+        <div class="card">
+          <h3>Practice – Lakehouse</h3>
+          <ul class="klist">
+            <li tabindex="0">
+              What’s the difference between Bronze vs Silver in one sentence each?
+              <div class="answer-hover">
+                <strong>Answer:</strong> Bronze = raw ingested data (minimal changes). Silver = cleaned/standardized data ready for consistent joins.
+              </div>
+            </li>
+            <li tabindex="0">
+              Why is “overwrite” dangerous in shared environments?
+              <div class="answer-hover">
+                <strong>Answer:</strong> You can wipe or change schema unexpectedly and break downstream notebooks/models; issues may not show until later.
+              </div>
+            </li>
+          </ul>
+        </div>
+      `,
+      puzzleHTML: `
+        <div class="card">
+          <h3>Puzzles – Lakehouse</h3>
+          <p class="muted">No puzzles here yet.</p>
+        </div>
+      `,
+      footerTip: "Define layer intent clearly (Bronze/Silver/Gold) or debugging becomes impossible.",
+      footerNext: { label: "Warehouse", hash: "#fabric-warehouse" }
+    },
+
+    "fabric-warehouse": {
+      title: "Warehouse (key points)",
+      subtitle: "Stricter rules = fewer surprises in production.",
+      studyHTML: `
+        <div class="card">
+          <h3>Practical rules</h3>
+          <ul class="klist">
+            <li>Warehouse enforces schema discipline. Treat errors as signals, not annoyances.</li>
+            <li>Prefer Warehouse for curated dimensional models and strong QA checkpoints.</li>
+            <li>Be intentional about types (timestamps, decimals, nullability).</li>
+          </ul>
+        </div>
+        <div class="callout">
+          <div class="label"><span class="dot warn"></span> AI pitfall</div>
+          <p>AI often ignores nullability/type mismatches. Always print schema and align types before write.</p>
+        </div>
+      `,
+      quizHTML: `
+        <div class="card">
+          <h3>Practice – Warehouse</h3>
+          <ul class="klist">
+            <li tabindex="0">
+              Why is a schema mismatch error “good news”?
+              <div class="answer-hover">
+                <strong>Answer:</strong> It forces you to fix data types/shape before production; otherwise you’d ship silent inconsistencies.
+              </div>
+            </li>
+            <li tabindex="0">
+              What’s one example of a type mismatch that commonly breaks writes?
+              <div class="answer-hover">
+                <strong>Answer:</strong> Writing a nullable timestamp column into a non-nullable target, or string vs int keys (e.g., "123" vs 123).
+              </div>
+            </li>
+          </ul>
+        </div>
+      `,
+      puzzleHTML: `
+        <div class="card">
+          <h3>Puzzles – Warehouse</h3>
+          <p class="muted">No puzzles here yet.</p>
+        </div>
+      `,
+      footerTip: "Schema errors are guardrails. Fix the model, don’t bypass the error.",
+      footerNext: { label: "Extraction", hash: "#extraction" }
+    },
+
+    "extraction": {
+      title: "Extraction (Copy Job + Dataflow Gen2)",
+      subtitle: "Choose tools for predictability, not just for “it works”.",
+      studyHTML: `
+        <div class="card">
+          <h3>Practical rules</h3>
+          <ul class="klist">
+            <li>Copy Job: great for straightforward movement at scale (but watch bulk insert quirks).</li>
+            <li>Dataflow Gen2: good for light transforms; avoid deep business logic that changes often.</li>
+            <li>Always log counts and last update times for pipeline observability.</li>
+          </ul>
+        </div>
+        <div class="callout">
+          <div class="label"><span class="dot warn"></span> AI pitfall</div>
+          <p>AI tends to recommend building everything in a single tool. In reality, that becomes unmaintainable.</p>
+        </div>
+      `,
+      quizHTML: `
+        <div class="card">
+          <h3>Practice – Extraction</h3>
+          <ul class="klist">
+            <li tabindex="0">
+              When would you prefer Copy Job over Dataflow Gen2?
+              <div class="answer-hover">
+                <strong>Answer:</strong> Large-scale straight copies or simple transforms where you want predictable movement/performance.
+              </div>
+            </li>
+            <li tabindex="0">
+              What’s a sign you put too much logic into Dataflow?
+              <div class="answer-hover">
+                <strong>Answer:</strong> Frequent logic changes require editing many steps; debugging becomes hard; logic is duplicated across flows.
+              </div>
+            </li>
+          </ul>
+        </div>
+      `,
+      puzzleHTML: `
+        <div class="card">
+          <h3>Puzzles – Extraction</h3>
+          <p class="muted">No puzzles here yet.</p>
+        </div>
+      `,
+      footerTip: "Pick the simplest tool that stays maintainable 6 months later.",
+      footerNext: { label: "Semantic models", hash: "#semantic-models" }
+    },
+
+    "semantic-models": {
+      title: "Semantic models (key points)",
+      subtitle: "Modeling is where earlier shortcuts become expensive.",
+      studyHTML: `
+        <div class="card">
+          <h3>Practical rules</h3>
+          <ul class="klist">
+            <li>Always confirm the grain of facts before building measures.</li>
+            <li>Dim tables should be stable and unique on their keys.</li>
+            <li>RLS belongs here: keep it understandable, test with real users.</li>
+          </ul>
+        </div>
+        <div class="callout">
+          <div class="label"><span class="dot warn"></span> AI pitfall</div>
+          <p>AI will propose “clever” DAX that hides modeling problems. Fix model first, then measures.</p>
+        </div>
+      `,
+      quizHTML: `
+        <div class="card">
+          <h3>Practice – Semantic models</h3>
+          <ul class="klist">
+            <li tabindex="0">
+              What’s the fastest way to detect a wrong grain in a fact table?
+              <div class="answer-hover">
+                <strong>Answer:</strong> Check uniqueness of the supposed key (group and count duplicates),
+                and compare totals before/after joins; exploding totals usually means wrong grain.
+              </div>
+            </li>
+            <li tabindex="0">
+              Why does bad modeling cause Power BI vs SQL mismatches?
+              <div class="answer-hover">
+                <strong>Answer:</strong> Relationships and filter propagation change the effective grain; sums can be duplicated or filtered differently than expected.
+              </div>
+            </li>
+          </ul>
+        </div>
+      `,
+      puzzleHTML: `
+        <div class="card">
+          <h3>Puzzles – Semantic models</h3>
+          <p class="muted">No puzzles here yet.</p>
+        </div>
+      `,
+      footerTip: "Fix the model first. Measures should explain the model — not compensate for it.",
+      footerNext: { label: "Back to PySpark 1: Read", hash: "#pyspark-read" }
+    }
+  };
+
+  // Tabs + top mode pills
+  const tabStudy = document.getElementById("tabStudy");
+  const tabQuiz  = document.getElementById("tabQuiz");
+  const tabPuzzles = document.getElementById("tabPuzzles");
+
+  const modeStudy = document.getElementById("modeStudy");
+  const modeQuiz = document.getElementById("modeQuiz");
+  const modePuzzles = document.getElementById("modePuzzles");
+
+  const studySection = document.getElementById("studySection");
+  const quizSection  = document.getElementById("quizSection");
+  const puzzleSection = document.getElementById("puzzleSection");
+
+  const footerEl = document.getElementById("footer");
+
+  function setMode(mode){
+    const isStudy = mode === "study";
+    const isQuiz = mode === "quiz";
+    const isPuzzle = mode === "puzzles";
+
+    tabStudy.dataset.active = String(isStudy);
+    tabQuiz.dataset.active  = String(isQuiz);
+    tabPuzzles.dataset.active = String(isPuzzle);
+
+    modeStudy.dataset.active = String(isStudy);
+    modeQuiz.dataset.active  = String(isQuiz);
+    modePuzzles.dataset.active = String(isPuzzle);
+
+    studySection.dataset.show = String(isStudy);
+    quizSection.dataset.show  = String(isQuiz);
+    puzzleSection.dataset.show = String(isPuzzle);
+  }
+
+  tabStudy.addEventListener("click", ()=>setMode("study"));
+  tabQuiz.addEventListener("click", ()=>setMode("quiz"));
+  tabPuzzles.addEventListener("click", ()=>setMode("puzzles"));
+
+  modeStudy.addEventListener("click", ()=>setMode("study"));
+  modeQuiz.addEventListener("click", ()=>setMode("quiz"));
+  modePuzzles.addEventListener("click", ()=>setMode("puzzles"));
+
+  // Theme toggle
+  const themeToggle = document.getElementById("themeToggle");
+  const root = document.documentElement;
+
+  function setTheme(theme){
+    root.setAttribute("data-theme", theme);
+    themeToggle.textContent = (theme === "dark") ? "🌙 Dark" : "☀️ Light";
+    localStorage.setItem("theme", theme);
+  }
+
+  themeToggle.addEventListener("click", ()=>{
+    const current = root.getAttribute("data-theme") || "dark";
+    setTheme(current === "dark" ? "light" : "dark");
+  });
+
+  // Load saved theme
+  setTheme(localStorage.getItem("theme") || "dark");
+
+  // Navigation
+  const navList = document.getElementById("navList");
+  const navItems = [...navList.querySelectorAll(".navitem")];
+  const pageTitle = document.getElementById("pageTitle");
+  const pageSubtitle = document.getElementById("pageSubtitle");
+
+  function hydratePuzzles(){
+    // Randomize choices inside each puzzle-options
+    const containers = puzzleSection.querySelectorAll(".puzzle-options");
+    containers.forEach(c=>{
+      const correct = (c.getAttribute("data-correct") || "").trim();
+      const raw = (c.getAttribute("data-choices") || "").trim();
+      const choices = raw.split("|").map(s=>s.trim()).filter(Boolean);
+
+      // Clear previous
+      c.innerHTML = "";
+
+      // Fisher–Yates shuffle
+      for(let i=choices.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [choices[i], choices[j]] = [choices[j], choices[i]];
+      }
+
+      choices.forEach(choice=>{
+        const btn = document.createElement("div");
+        btn.className = "pill";
+        btn.textContent = choice;
+        btn.setAttribute("data-correct", String(choice === correct));
+        c.appendChild(btn);
+      });
+    });
+  }
+
+  function renderFooter(t){
+    const tip = t.footerTip || "Keep lessons short; force QA every time.";
+    const next = t.footerNext;
+
+    footerEl.innerHTML = `
+      <span>Tip: ${tip}</span>
+      <span>${next ? `Next: <a class="smalllink" href="${next.hash}">${next.label}</a>` : ""}</span>
+    `;
+  }
+
+  function renderTopic(key){
+    const t = topics[key];
+    if(!t) return;
+
+    pageTitle.textContent = t.title;
+    pageSubtitle.textContent = t.subtitle;
+
+    // If custom HTML exists, replace section bodies; else keep default.
+    if(t.studyHTML !== null){
+      studySection.innerHTML = t.studyHTML;
+    }
+    if(t.quizHTML !== null){
+      quizSection.innerHTML = t.quizHTML;
+    }
+
+    if(typeof t.puzzleHTML === "string"){
+      puzzleSection.innerHTML = t.puzzleHTML;
+    } else {
+      puzzleSection.innerHTML = `
+        <div class="card">
+          <h3>Puzzles</h3>
+          <p class="muted">No puzzles for this topic yet.</p>
+        </div>
+      `;
+    }
+
+    hydratePuzzles();
+    renderFooter(t);
+  }
+
+  function setActiveNav(hash){
+    navItems.forEach(a=>{
+      a.dataset.active = String(a.getAttribute("href") === hash);
+    });
+  }
+
+  function keyFromHash(hash){
+    return (hash || "#pyspark-read").replace("#","");
+  }
+
+  window.addEventListener("hashchange", ()=>{
+    const key = keyFromHash(location.hash);
+    setActiveNav(location.hash || "#pyspark-read");
+    renderTopic(key);
+    setMode("study"); // default to Study on nav
+  });
+
+  navItems.forEach(a=>{
+    a.addEventListener("click", ()=>{
+      setMode("study");
+    });
+  });
+
+  // Search (client-side filter)
+  const searchInput = document.getElementById("searchInput");
+  searchInput.addEventListener("input", ()=>{
+    const q = searchInput.value.trim().toLowerCase();
+    navItems.forEach(a=>{
+      const hay = (a.dataset.topic || "").toLowerCase() + " " + a.textContent.toLowerCase();
+      a.style.display = (!q || hay.includes(q)) ? "" : "none";
+    });
+  });
+
+  // Initial render
+  (function init(){
+    if(!location.hash) location.hash = "#pyspark-read";
+    const key = keyFromHash(location.hash);
+    setActiveNav(location.hash);
+    renderTopic(key);
+    setMode("study");
+  })();
+</script>
+</body>
+</html>
